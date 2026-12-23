@@ -882,7 +882,33 @@
     })();
 
       
-      
+
+
+
+          // --- MANTENER PANTALLA ACTIVA (WAKE LOCK) ---
+    (function() {
+      var bloqueoPantalla = null;
+
+      async function mantenerPantallaActiva() {
+        try {
+          if ("wakeLock" in navigator) {
+            bloqueoPantalla = await navigator.wakeLock.request("screen");
+          }
+        } catch (err) {}
+      }
+
+      // Activar al tocar la pantalla por primera vez y al cargar
+      window.addEventListener("load", mantenerPantallaActiva);
+      document.addEventListener("click", function() {
+        if (!bloqueoPantalla || bloqueoPantalla.released) mantenerPantallaActiva();
+      });
+
+      // Reactivar automáticamente si sales de la app y vuelves a entrar
+      document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "visible") mantenerPantallaActiva();
+      });
+    })();
+
   </script>
 </body>
 </html>
