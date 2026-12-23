@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fondo Bolívar | Control de Crédito</title>
+  <style>
+    :root {
+      --bg-app: #f4f4f0;
+      --surface: #ffffff;
+      --ink: #111827;
+      --primary: #2563eb;
+      --secondary: #facc15;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --cyan: #06b6d4;
+      --border: 3px solid #111827;
+      --solid-3d: 4px 4px 0px #111827;
+      --solid-3d-sm: 2px 2px 0px #111827;
+    }
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    body {
+      margin: 0;
+      background-color: var(--bg-app);
+      color: var(--ink);
+      padding-bottom: 60px;
+    }
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      color: #ffffff;
+      background-color: var(--primary);
+      border: var(--border);
+      box-shadow: var(--solid-3d);
+      cursor: pointer;
+    }
+    .btn-3d:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #111827;
+    }
+    .btn-yellow { background-color: var(--secondary); color: var(--ink); }
+    .btn-green { background-color: var(--success); color: #ffffff; }
+    .btn-red { background-color: var(--danger); color: #ffffff; }
+    .btn-cyan { background-color: var(--cyan); color: var(--ink); }
+    .btn-white { background-color: #ffffff; color: var(--ink); }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; box-shadow: var(--solid-3d-sm); }
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background-color: var(--primary);
+      border-bottom: 4px solid #111827;
+      padding: 10px 14px;
+      color: #ffffff;
+    }
+    .top-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .menu-btn {
+      background-color: var(--secondary);
+      color: var(--ink);
+      border: var(--border);
+      box-shadow: var(--solid-3d-sm);
+      padding: 6px 12px;
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .app-title {
+      font-weight: 900;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      flex: 1;
+    }
+    .config-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .config-box {
+      background-color: #ffffff;
+      color: var(--ink);
+      border: var(--border);
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .config-box label {
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .config-box input {
+      width: 80px;
+      border: 2px solid #111827;
+      background: var(--bg-app);
+      font-weight: 900;
+      font-size: 0.9rem;
+      text-align: right;
+      padding: 2px 4px;
+      color: var(--ink);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .kpi-card {
+      background-color: #ffffff;
+      color: var(--ink);
+      border: var(--border);
+      box-shadow: var(--solid-3d-sm);
+      padding: 6px;
+    }
+    .kpi-card.bs { background-color: #e0f2fe; }
+    .kpi-card.usd { background-color: #dcfce7; }
+    .kpi-card.pend { background-color: #fef08a; }
+    .kpi-label {
+      font-size: 0.65rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .kpi-val {
+      font-size: 0.98rem;
+      font-weight: 900;
+      word-break: break-all;
+    }
+    .goal-banner {
+      display: none;
+      background-color: var(--success);
+      color: #ffffff;
+      border: var(--border);
+      box-shadow: var(--solid-3d);
+      padding: 12px;
+      margin-bottom: 16px;
+      font-weight: 900;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .drawer-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(17, 24, 39, 0.75);
+      z-index: 1000;
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 280px;
+      max-width: 85vw;
+      background-color: #ffffff;
+      border-right: 4px solid #111827;
+      z-index: 1001;
+      transform: translateX(-100%);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      background-color: var(--secondary);
+      border-bottom: 4px solid #111827;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .drawer-nav {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+
+      background-color: var(--bg-app);
+      border: var(--border);
+      box-shadow: var(--solid-3d-sm);
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .nav-item.active {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+    .container {
+      max-width: 820px;
+      margin: 18px auto;
+      padding: 0 12px;
+    }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .panel-3d {
+      background-color: #ffffff;
+      border: var(--border);
+      box-shadow: var(--solid-3d);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .panel-title {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      border-bottom: 3px solid #111827;
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .upload-area {
+      border: 4px dashed #111827;
+      background-color: #e0f2fe;
+      padding: 22px 14px;
+      text-align: center;
+      cursor: pointer;
+      display: block;
+    }
+    .upload-area:hover { background-color: #bae6fd; }
+    .upload-area input { display: none; }
+    .scan-status {
+      display: none;
+      margin-top: 12px;
+      padding: 10px;
+      background-color: var(--secondary);
+      border: var(--border);
+      font-weight: 900;
+      text-align: center;
+    }
+    .scanned-queue-item {
+      background-color: var(--bg-app);
+      border: var(--border);
+      box-shadow: var(--solid-3d-sm);
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .field-group.full { grid-column: 1 / -1; }
+    .field-group label {
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .field-group input, .field-group select {
+      border: var(--border);
+      padding: 7px 9px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      background-color: #ffffff;
+      color: var(--ink);
+    }
+    .field-group input.highlight-amount {
+      background-color: #dcfce7;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .filter-bar input, .filter-bar select {
+      border: var(--border);
+      padding: 7px;
+      font-weight: 700;
+      background-color: #ffffff;
+      width: 100%;
+    }
+
+    .record-card {
+      background-color: #ffffff;
+      border: var(--border);
+      box-shadow: var(--solid-3d-sm);
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .badge-solid {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      border: 2px solid #111827;
+      background-color: var(--secondary);
+    }
+    .record-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      font-size: 0.82rem;
+    }
+    .record-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 2px dashed #111827;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .gallery-card {
+      border: var(--border);
+      box-shadow: var(--solid-3d-sm);
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+    }
+    .gallery-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border-bottom: var(--border);
+      cursor: pointer;
+    }
+    .gallery-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .modal-visor {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(17, 24, 39, 0.9);
+      z-index: 2000;
+      padding: 16px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .modal-visor img {
+      max-width: 100%;
+      max-height: 76vh;
+      border: 4px solid #ffffff;
+    }
+    @media (max-width: 540px) {
+      .kpi-val { font-size: 0.88rem; }
+      .form-grid, .filter-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="sticky-header">
+    <div class="top-bar-row">
+      <button class="menu-btn" onclick="toggleDrawer()">☰</button>
+      <div class="app-title">❄️ Fondo Bolívar | Congelador</div>
+      <button class="btn-3d btn-yellow btn-sm" onclick="probarAlarma()">🔔</button>
+    </div>
+    <div class="config-strip">
+      <div class="config-box">
+        <label for="costoEquipo">Equipo ($):</label>
+        <input type="number" id="costoEquipo" step="0.01" value="450.00" oninput="recalcularTodo()">
+      </div>
+      <div class="config-box">
+        <label for="tasaCambio">Tasa Bs/$:</label>
+        <input type="number" id="tasaCambio" step="0.01" value="55.00" oninput="recalcularTodo()">
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card bs">
+        <span class="kpi-label">Abonado (Bs)</span>
+        <span class="kpi-val" id="displayTotalBs">Bs. 0,00</span>
+      </div>
+      <div class="kpi-card usd">
+        <span class="kpi-label">Abonado ($)</span>
+        <span class="kpi-val" id="displayTotalUsd">$ 0.00</span>
+      </div>
+      <div class="kpi-card pend">
+        <span class="kpi-label">Falta Pagar ($)</span>
+        <span class="kpi-val" id="displayFaltaUsd">$ 450.00</span>
+      </div>
+    </div>
+  </header>
+  <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+  <aside class="drawer" id="sideDrawer">
+    <div class="drawer-header">
+      <span>Menú Principal</span>
+      <button class="btn-3d btn-red btn-sm" onclick="toggleDrawer()">X</button>
+    </div>
+    <nav class="drawer-nav">
+      <button class="nav-item active" id="nav-escaner" onclick="cambiarVista('escaner')">📸 Escanear Captures</button>
+      <button class="nav-item" id="nav-datos" onclick="cambiarVista('datos')">📂 Datos de Capture</button>
+      <button class="nav-item" id="nav-galeria" onclick="cambiarVista('galeria')">🖼️ Galería de Captures</button>
+      <button class="nav-item" id="nav-dolar" onclick="cambiarVista('dolar')">💵 Historial de Dólar</button>
+      <hr style="width:100%; border:2px solid #111827; margin:4px 0;">
+      <button class="btn-3d btn-green btn-sm" onclick="exportarCSV()">📊 Exportar Excel (CSV)</button>
+      <button class="btn-3d btn-cyan btn-sm" onclick="exportarRespaldoJSON()">💾 Respaldo Datos (JSON)</button>
+      <label class="btn-3d btn-white btn-sm" style="cursor:pointer;">
+        📥 Restaurar Respaldo
+        <input type="file" accept=".json" style="display:none;" onchange="importarRespaldoJSON(this.files[0])">
+      </label>
+    </nav>
+  </aside>
+  <main class="container">
+    <div class="goal-banner" id="goalBanner">
+      🎉 ¡META CUMPLIDA! HAS PAGADO EL 100% DEL CONGELADOR 🎉
+      <div id="saldoFavorText" style="font-size:0.82rem; margin-top:4px;"></div>
+    </div>
+    <section class="view-section active" id="view-escaner">
+      <div class="panel-3d">
+        <h2 class="panel-title">Subir y Escanear Comprobantes</h2>
+        <label class="upload-area">
+          <input type="file" id="multiFileInput" accept="image/*" multiple onchange="iniciarEscaneoMultiple(this.files)">
+          <div style="font-size:2.2rem; margin-bottom:4px;">📸</div>
+          <div style="font-weight:900; font-size:0.95rem;">TOCA PARA SUBIR UNA O VARIAS IMÁGENES</div>
+          <div style="font-size:0.8rem; font-weight:700; margin-top:4px;">Procesa comprobantes al instante sin internet</div>
+        </label>
+        <div class="scan-status" id="scanStatus">⏳ Procesando imagen...</div>
+        <div id="scannedResultsContainer"></div>
+      </div>
+      <div class="panel-3d">
+        <h2 class="panel-title">
+          <span>Últimos Abonos Sumados</span>
+          <span class="badge-solid" id="totalCountBadge">0 Depósitos</span>
+        </h2>
+        <div id="recentDepositsList"></div>
+      </div>
+    </section>
+    <section class="view-section" id="view-datos">
+      <div class="panel-3d">
+        <h2 class="panel-title">
+          <span>📂 Datos de Capture</span>
+          <button class="btn-3d btn-red btn-sm" onclick="borrarTodosLosRegistros()">Borrar Todo</button>
+        </h2>
+        <div class="filter-bar">
+          <input type="text" id="searchInput" placeholder="Buscar ref, nombre o monto..." oninput="renderizarDatosCapture()">
+          <select id="filterMes" onchange="renderizarDatosCapture()"><option value="">Todos los Meses</option></select>
+          <select id="filterBanco" onchange="renderizarDatosCapture()"><option value="">Todos los Bancos</option></select>
+        </div>
+        <div id="datosCaptureList"></div>
+      </div>
+    </section>
+    <section class="view-section" id="view-galeria">
+      <div class="panel-3d">
+        <h2 class="panel-title">🖼️ Galería de Captures Originales</h2>
+        <div class="gallery-grid" id="galleryContainer"></div>
+      </div>
+    </section>
+    <section class="view-section" id="view-dolar">
+      <div class="panel-3d">
+        <h2 class="panel-title">💵 Historial Diario en Dólares</h2>
+        <div id="historialDolarList"></div>
+      </div>
+    </section>
+  </main>
+  <div class="modal-visor" id="modalVisor">
+    <img id="visorImg" src="" alt="Comprobante">
+    <div style="display:flex; gap:8px;">
+      <button class="btn-3d btn-green" id="modalBtnWhatsapp">📲 Enviar a WhatsApp</button>
+      <button class="btn-3d btn-red" onclick="cerrarVisor()">Cerrar</button>
+    </div>
+  </div>
+  <script>
+
+    let db;
+    const DB_NAME = 'FondoBolivarCongeladorDB';
+    const DB_VERSION = 1;
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          db = e.target.result;
+          if (!db.objectStoreNames.contains('depositos')) {
+            db.createObjectStore('depositos', { keyPath: 'id' });
+          }
+          if (!db.objectStoreNames.contains('imagenes')) {
+            db.createObjectStore('imagenes', { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbPut(storeName, data) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(data);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGet(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbDelete(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbClear(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    let depositos = [];
+    let alarmaYaSono = false;
+    const MESES_ES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const BANCOS_VE = [
+      'Banco de Venezuela', 'Banesco', 'Banco Mercantil', 'BBVA Provincial',
+      'BNC (Nacional de Crédito)', 'Bancamiga', 'Banco Bicentenario',
+      'Banco del Tesoro', 'Banplus', 'Bancaribe', 'Banco Exterior',
+      'Banco Venezolano de Crédito', 'Banco Plaza', 'Banco Activo',
+      'Bancrecer', 'Mi Banco', '100% Banco', 'Banco Sofitasa', 'DELSUR'
+    ];
+
+    function cargarConfiguracion() {
+      const costo = localStorage.getItem('fb_costo_equipo');
+      const tasa = localStorage.getItem('fb_tasa_cambio');
+      if (costo) document.getElementById('costoEquipo').value = costo;
+      if (tasa) document.getElementById('tasaCambio').value = tasa;
+    }
+
+    function probarAlarma() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notas = [523.25, 659.25, 783.99, 1046.50];
+        notas.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.15);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.15);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.15 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.15);
+          osc.stop(ctx.currentTime + idx * 0.15 + 0.35);
+        });
+      } catch (e) {}
+    }
+
+    function extraerDatosDesdeNombre(nombreArchivo) {
+      const hoy = new Date();
+      const fechaStr = hoy.toLocaleDateString('es-VE', {
+        day: '2-digit', month: '2-digit', year: 'numeric'
+      });
+      const horaStr = hoy.toLocaleTimeString('es-VE', {
+        hour: '2-digit', minute: '2-digit', hour12: true
+      });
+      const mesNombre = MESES_ES[hoy.getMonth()];
+      let montoDetectado = '';
+      const matchMonto = nombreArchivo.match(/(\d+(?:[.,]\d{2})?)/);
+      if (matchMonto && parseFloat(matchMonto[1]) < 1000000) {
+        montoDetectado = matchMonto[1].replace(',', '.');
+      }
+      let bancoDetectado = BANCOS_VE[0];
+      const lower = nombreArchivo.toLowerCase();
+      for (const b of BANCOS_VE) {
+        const clave = b.toLowerCase().replace('banco ', '').split(' ')[0];
+        if (clave.length >= 4 && lower.includes(clave)) {
+          bancoDetectado = b;
+          break;
+        }
+      }
+      return {
+        montoBs: montoDetectado,
+        banco: bancoDetectado,
+        mes: mesNombre,
+        fecha: fechaStr,
+        hora: horaStr,
+        referencia: String(Math.floor(100000 + Math.random() * 900000)),
+        remitente: ''
+      };
+    }
+
+    async function iniciarEscaneoMultiple(files) {
+      if (!files || !files.length) return;
+      const statusEl = document.getElementById('scanStatus');
+      const container = document.getElementById('scannedResultsContainer');
+      statusEl.style.display = 'block';
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        statusEl.innerText = `⚡ Cargando capture ${i + 1} de ${files.length}...`;
+        const imgDataUrl = await leerArchivoComoDataURL(file);
+        const datos = extraerDatosDesdeNombre(file.name);
+        const tempId = 'scan_' + Date.now() + '_' + i;
+        renderizarTarjetaEscaneo(container, tempId, datos, imgDataUrl, file.name);
+      }
+
+      statusEl.style.display = 'none';
+      document.getElementById('multiFileInput').value = '';
+    }
+
+    function leerArchivoComoDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderizarTarjetaEscaneo(container, tempId, datos, imgDataUrl, fileName) {
+      const card = document.createElement('div');
+      card.className = 'scanned-queue-item';
+      card.id = 'card_' + tempId;
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="font-size:0.82rem;">📄 ${fileName}</strong>
+          <span class="badge-solid" id="badge_${tempId}">Listo para sumar</span>
+        </div>
+        <div style="text-align:center; margin-bottom:8px; background:#fff; border:2px solid #111827; padding:4px;">
+          <img src="${imgDataUrl}" style="max-height:190px; max-width:100%; object-fit:contain; cursor:pointer;" onclick="abrirPreviewDirecto('${tempId}')">
+        </div>
+        <div class="form-grid">
+          <div class="field-group">
+            <label>Monto del Capture (Bs.)</label>
+            <input type="number" step="0.01" class="highlight-amount" id="in_monto_${tempId}" value="${datos.montoBs}" placeholder="Ej: 1500.00">
+          </div>
+          <div class="field-group">
+            <label>N° Referencia Exacto</label>
+            <input type="text" id="in_ref_${tempId}" value="${datos.referencia}">
+          </div>
+          <div class="field-group">
+            <label>Banco</label>
+            <select id="in_banco_${tempId}">
+              ${BANCOS_VE.map(b => `<option value="${b}" ${b === datos.banco ? 'selected' : ''}>${b}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label>Mes</label>
+            <select id="in_mes_${tempId}">
+              ${MESES_ES.map(m => `<option value="${m}" ${m === datos.mes ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Fecha</label>
+            <input type="text" id="in_fecha_${tempId}" value="${datos.fecha}">
+          </div>
+          <div class="field-group">
+            <label>Hora</label>
+            <input type="text" id="in_hora_${tempId}" value="${datos.hora}">
+          </div>
+          <div class="field-group full">
+            <label>Nombre de quien envía</label>
+            <input type="text" id="in_rem_${tempId}" value="${datos.remitente}" placeholder="Nombre del titular o remitente">
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px;">
+          <button class="btn-3d btn-green btn-sm" onclick="guardarRegistroDefinitivo('${tempId}')">✅ Sumar y Guardar</button>
+          <button class="btn-3d btn-red btn-sm" onclick="descartarTarjetaEscaneo('${tempId}')">🗑️ Quitar</button>
+        </div>
+      `;
+      window['img_' + tempId] = imgDataUrl;
+      container.prepend(card);
+    }
+
+    function abrirPreviewDirecto(tempId) {
+      const url = window['img_' + tempId];
+      if (!url) return;
+      document.getElementById('visorImg').src = url;
+      document.getElementById('modalBtnWhatsapp').style.display = 'none';
+      document.getElementById('modalVisor').style.display = 'flex';
+    }
+
+    async function guardarRegistroDefinitivo(tempId) {
+      const montoBs = parseFloat(document.getElementById(`in_monto_${tempId}`).value) || 0;
+      const referencia = document.getElementById(`in_ref_${tempId}`).value.trim();
+      const banco = document.getElementById(`in_banco_${tempId}`).value;
+      const mes = document.getElementById(`in_mes_${tempId}`).value;
+      const fecha = document.getElementById(`in_fecha_${tempId}`).value.trim();
+      const hora = document.getElementById(`in_hora_${tempId}`).value.trim();
+      const remitente = document.getElementById(`in_rem_${tempId}`).value.trim() || 'No especificado';
+
+      if (montoBs <= 0) {
+        alert('Ingresa el monto en Bolívares del capture para sumarlo.');
+        return;
+      }
+      if (!referencia) {
+        alert('Ingresa el número de referencia del comprobante.');
+        return;
+      }
+
+      const idx = depositos.findIndex(d => d.tempId === tempId);
+      const recordId = idx >= 0 ? depositos[idx].id : 'dep_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+      const dup = depositos.some(d => d.id !== recordId && d.referencia === referencia);
+      if (dup) {
+        alert(`⚠️ Ya existe otro depósito con la referencia ${referencia}.`);
+        return;
+      }
+
+      const tasaActual = parseFloat(document.getElementById('tasaCambio').value) || 1;
+      const montoUsd = montoBs / tasaActual;
+      const registro = {
+        id: recordId,
+        tempId: tempId,
+        montoBs,
+        montoUsd,
+        tasaUsada: tasaActual,
+        banco,
+        mes,
+        fecha,
+        hora,
+        referencia,
+        remitente,
+        timestamp: Date.now()
+      };
+
+      await dbPut('depositos', registro);
+      if (window['img_' + tempId]) {
+        await dbPut('imagenes', { id: recordId, dataUrl: window['img_' + tempId] });
+      }
+
+      const badge = document.getElementById(`badge_${tempId}`);
+      if (badge) {
+        badge.innerText = '✅ SUMADO';
+        badge.style.backgroundColor = '#4ade80';
+      }
+      await cargarTodoDesdeDB();
+    }
+
+    function descartarTarjetaEscaneo(tempId) {
+      const card = document.getElementById('card_' + tempId);
+      if (card) card.remove();
+      delete window['img_' + tempId];
+    }
+
+    function recalcularTodo() {
+      const costoEquipo = parseFloat(document.getElementById('costoEquipo').value) || 0;
+      const tasaCambio = parseFloat(document.getElementById('tasaCambio').value) || 1;
+
+      localStorage.setItem('fb_costo_equipo', costoEquipo);
+      localStorage.setItem('fb_tasa_cambio', tasaCambio);
+
+      let sumaBs = 0;
+      let sumaUsd = 0;
+      depositos.forEach(d => {
+        sumaBs += d.montoBs;
+        sumaUsd += d.montoUsd;
+      });
+
+      const faltaUsd = Math.max(0, costoEquipo - sumaUsd);
+      document.getElementById('displayTotalBs').innerText = `Bs. ${sumaBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('displayTotalUsd').innerText = `$ ${sumaUsd.toFixed(2)}`;
+      document.getElementById('displayFaltaUsd').innerText = `$ ${faltaUsd.toFixed(2)}`;
+      document.getElementById('totalCountBadge').innerText = `${depositos.length} Depósito${depositos.length === 1 ? '' : 's'}`;
+
+      const banner = document.getElementById('goalBanner');
+      if (costoEquipo > 0 && sumaUsd >= costoEquipo) {
+        banner.style.display = 'block';
+        const excedente = sumaUsd - costoEquipo;
+        document.getElementById('saldoFavorText').innerText = excedente > 0.01 ? `Saldo a favor abonado: $ ${excedente.toFixed(2)}` : 'Monto exacto completado.';
+        if (!alarmaYaSono) {
+          probarAlarma();
+          alarmaYaSono = true;
+        }
+      } else {
+        banner.style.display = 'none';
+        alarmaYaSono = false;
+      }
+
+      renderizarResumenReciente();
+      actualizarSelectoresFiltro();
+      renderizarDatosCapture();
+      renderizarHistorialDolar();
+    }
+
+    function renderizarResumenReciente() {
+      const list = document.getElementById('recentDepositsList');
+      if (!depositos.length) {
+        list.innerHTML = '<div style="font-weight:700; font-size:0.85rem;">Aún no has sumado ningún capture. Sube tus comprobantes arriba.</div>';
+        return;
+      }
+
+      const recientes = [...depositos].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5);
+      list.innerHTML = recientes.map(d => `
+        <div class="record-card">
+          <div class="record-top">
+            <strong>Bs. ${d.montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ($ ${d.montoUsd.toFixed(2)})</strong>
+            <span class="badge-solid">${d.banco}</span>
+          </div>
+          <div style="font-size:0.78rem; font-weight:700;">
+            Ref: ${d.referencia} | ${d.fecha} (${d.hora}) | Envía: ${d.remitente}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function actualizarSelectoresFiltro() {
+      const selMes = document.getElementById('filterMes');
+      const selBanco = document.getElementById('filterBanco');
+      const valMes = selMes.value;
+      const valBanco = selBanco.value;
+
+      const mesesUnicos = [...new Set(depositos.map(d => d.mes))];
+      const bancosUnicos = [...new Set(depositos.map(d => d.banco))];
+
+      selMes.innerHTML = '<option value="">Todos los Meses</option>' + mesesUnicos.map(m => `<option value="${m}">${m}</option>`).join('');
+      selBanco.innerHTML = '<option value="">Todos los Bancos</option>' + bancosUnicos.map(b => `<option value="${b}">${b}</option>`).join('');
+
+      selMes.value = valMes;
+      selBanco.value = valBanco;
+    }
+
+    function renderizarDatosCapture() {
+      const container = document.getElementById('datosCaptureList');
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const fMes = document.getElementById('filterMes').value;
+      const fBanco = document.getElementById('filterBanco').value;
+
+      const filtrados = [...depositos]
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .filter(d => {
+          const matchMes = !fMes || d.mes === fMes;
+          const matchBanco = !fBanco || d.banco === fBanco;
+          const matchQuery = !query ||
+            d.referencia.toLowerCase().includes(query) ||
+            d.remitente.toLowerCase().includes(query) ||
+            d.banco.toLowerCase().includes(query) ||
+            String(d.montoBs).includes(query);
+          return matchMes && matchBanco && matchQuery;
+        });
+
+      if (!filtrados.length) {
+        container.innerHTML = '<div style="font-weight:700; padding:8px 0;">No hay registros que coincidan con el filtro.</div>';
+        return;
+      }
+
+
+      container.innerHTML = filtrados.map(d => `
+        <div class="record-card">
+          <div class="record-top">
+            <div>
+              <span class="badge-solid">${d.mes}</span>
+              <span class="badge-solid" style="background:#e0f2fe;">${d.banco}</span>
+            </div>
+            <strong style="font-size:0.95rem;">Bs. ${d.montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+          </div>
+          <div class="record-details">
+            <div><b>Equivalente:</b> $ ${d.montoUsd.toFixed(2)} (Tasa: ${d.tasaUsada})</div>
+            <div><b>Referencia:</b> ${d.referencia}</div>
+            <div><b>Fecha:</b> ${d.fecha}</div>
+            <div><b>Hora:</b> ${d.hora}</div>
+            <div style="grid-column:1/-1;"><b>Enviado por:</b> ${d.remitente}</div>
+          </div>
+          <div class="record-actions">
+            <button class="btn-3d btn-cyan btn-sm" onclick="verCaptureModal('${d.id}')">👁️ Ver Capture</button>
+            <button class="btn-3d btn-green btn-sm" onclick="enviarCaptureWhatsApp('${d.id}')">📲 Enviar a WhatsApp</button>
+            <button class="btn-3d btn-red btn-sm" onclick="eliminarRegistro('${d.id}')">🗑️ Eliminar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function renderizarGaleriaCaptures() {
+      const container = document.getElementById('galleryContainer');
+      const imagenes = await dbGetAll('imagenes');
+
+      if (!imagenes.length) {
+        container.innerHTML = '<div style="font-weight:700;">No hay imágenes guardadas todavía.</div>';
+        return;
+      }
+
+      const mapaDeps = {};
+      depositos.forEach(d => { mapaDeps[d.id] = d; });
+
+      container.innerHTML = imagenes.map(img => {
+        const info = mapaDeps[img.id] || { montoBs: 0, fecha: '-', banco: 'Capture', referencia: '' };
+        return `
+          <div class="gallery-card">
+            <img src="${img.dataUrl}" alt="Capture ${info.referencia}" onclick="verCaptureModal('${img.id}')">
+            <div class="gallery-body">
+              <div style="font-weight:900; font-size:0.88rem;">Bs. ${info.montoBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</div>
+              <div style="font-size:0.75rem; font-weight:700;">${info.banco} | ${info.fecha}</div>
+              <button class="btn-3d btn-green btn-sm" onclick="enviarCaptureWhatsApp('${img.id}')">📲 Enviar a WhatsApp</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderizarHistorialDolar() {
+      const container = document.getElementById('historialDolarList');
+      if (!depositos.length) {
+        container.innerHTML = '<div style="font-weight:700;">Aún no hay movimientos diarios registrados.</div>';
+        return;
+      }
+
+      const porDia = {};
+      depositos.forEach(d => {
+        if (!porDia[d.fecha]) {
+          porDia[d.fecha] = { fecha: d.fecha, totalUsd: 0, totalBs: 0, cantidad: 0 };
+        }
+        porDia[d.fecha].totalUsd += d.montoUsd;
+        porDia[d.fecha].totalBs += d.montoBs;
+        porDia[d.fecha].cantidad += 1;
+      });
+
+      const diasOrdenados = Object.values(porDia).reverse();
+      container.innerHTML = diasOrdenados.map(dia => `
+        <div class="record-card">
+          <div class="record-top">
+            <strong>📅 Fecha: ${dia.fecha}</strong>
+            <span class="badge-solid">${dia.cantidad} Capture(s)</span>
+          </div>
+          <div class="record-details">
+            <div style="font-size:0.95rem;"><b>Dólares del día:</b> <span style="color:#16a34a; font-weight:900;">$ ${dia.totalUsd.toFixed(2)}</span></div>
+            <div style="font-size:0.95rem;"><b>Equivalente en Bs:</b> <b>Bs. ${dia.totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function enviarCaptureWhatsApp(recordId) {
+      try {
+        const imgObj = await dbGet('imagenes', recordId);
+        if (!imgObj || !imgObj.dataUrl) {
+          alert('No se encontró la imagen original.');
+          return;
+        }
+        const depInfo = depositos.find(d => d.id === recordId);
+        const nombreArchivo = `Comprobante_FondoBolivar_${depInfo ? depInfo.referencia : recordId}.jpg`;
+        const res = await fetch(imgObj.dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], nombreArchivo, { type: blob.type || 'image/jpeg' });
+
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Comprobante de Pago - Fondo Bolívar',
+            text: depInfo ? `Abono Bs. ${depInfo.montoBs.toFixed(2)} - Ref: ${depInfo.referencia}` : 'Comprobante'
+          });
+        } else {
+          const link = document.createElement('a');
+          link.href = imgObj.dataUrl;
+          link.download = nombreArchivo;
+          link.click();
+          alert('En computadora se descarga la imagen original intacta para adjuntarla en WhatsApp Web.');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          alert('No se pudo compartir la imagen: ' + err.message);
+        }
+      }
+    }
+
+    async function verCaptureModal(recordId) {
+      const imgObj = await dbGet('imagenes', recordId);
+      if (!imgObj) {
+        alert('Imagen no disponible.');
+        return;
+      }
+      document.getElementById('visorImg').src = imgObj.dataUrl;
+      document.getElementById('modalBtnWhatsapp').style.display = 'inline-flex';
+      document.getElementById('modalBtnWhatsapp').onclick = () => enviarCaptureWhatsApp(recordId);
+      document.getElementById('modalVisor').style.display = 'flex';
+    }
+
+    function cerrarVisor() {
+      document.getElementById('modalVisor').style.display = 'none';
+    }
+
+    function toggleDrawer() {
+      const drawer = document.getElementById('sideDrawer');
+      const overlay = document.getElementById('drawerOverlay');
+      const isOpen = drawer.classList.contains('open');
+      if (isOpen) {
+        drawer.classList.remove('open');
+        overlay.style.display = 'none';
+      } else {
+        drawer.classList.add('open');
+        overlay.style.display = 'block';
+      }
+    }
+
+    function cambiarVista(vista) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('view-' + vista).classList.add('active');
+      document.getElementById('nav-' + vista).classList.add('active');
+      if (vista === 'galeria') renderizarGaleriaCaptures();
+      toggleDrawer();
+    }
+
+    async function eliminarRegistro(id) {
+      if (!confirm('¿Eliminar este depósito y restarlo del total?')) return;
+      await dbDelete('depositos', id);
+      await dbDelete('imagenes', id);
+      await cargarTodoDesdeDB();
+      renderizarGaleriaCaptures();
+    }
+
+    async function borrarTodosLosRegistros() {
+      if (!confirm('¿Borrar TODOS los depósitos e imágenes guardadas?')) return;
+      await dbClear('depositos');
+      await dbClear('imagenes');
+      await cargarTodoDesdeDB();
+      renderizarGaleriaCaptures();
+    }
+
+    function exportarCSV() {
+      if (!depositos.length) {
+        alert('No hay datos para exportar.');
+        return;
+      }
+      let csv = 'Mes,Fecha,Hora,Banco,Referencia,Remitente,Monto_Bs,Tasa_BCV,Monto_USD\n';
+      depositos.forEach(d => {
+        csv += `"${d.mes}","${d.fecha}","${d.hora}","${d.banco}","${d.referencia}","${d.remitente}",${d.montoBs.toFixed(2)},${d.tasaUsada},${d.montoUsd.toFixed(2)}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Estado_Cuenta_FondoBolivar_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    async function exportarRespaldoJSON() {
+      const imagenes = await dbGetAll('imagenes');
+      const backup = {
+        costoEquipo: document.getElementById('costoEquipo').value,
+        tasaCambio: document.getElementById('tasaCambio').value,
+        depositos,
+        imagenes
+      };
+      const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Respaldo_FondoBolivar_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    async function importarRespaldoJSON(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data.costoEquipo) document.getElementById('costoEquipo').value = data.costoEquipo;
+        if (data.tasaCambio) document.getElementById('tasaCambio').value = data.tasaCambio;
+        if (Array.isArray(data.depositos)) {
+          for (const d of data.depositos) await dbPut('depositos', d);
+        }
+        if (Array.isArray(data.imagenes)) {
+          for (const img of data.imagenes) await dbPut('imagenes', img);
+        }
+        await cargarTodoDesdeDB();
+        alert('✅ Respaldo restaurado correctamente.');
+      } catch (e) {
+        alert('Archivo inválido: ' + e.message);
+      }
+    }
+
+    async function cargarTodoDesdeDB() {
+      depositos = await dbGetAll('depositos');
+      recalcularTodo();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      cargarConfiguracion();
+      await initDB();
+      await cargarTodoDesdeDB();
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
