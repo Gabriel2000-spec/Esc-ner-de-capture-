@@ -909,6 +909,84 @@
       });
     })();
 
+
+
+    // --- BLOQUE 1: CONFIRMACIÓN AL ELIMINAR, CONTADOR Y ORDEN CRONOLÓGICO ---
+    (function() {
+      // 1. Crear el contador visual ("Tarjetas registradas: X") encima de la cuadrícula
+      var grid = document.getElementById("gridCaptures");
+      if (grid && !document.getElementById("badgeContadorTarjetas")) {
+        var contadorBox = document.createElement("div");
+        contadorBox.id = "badgeContadorTarjetas";
+        contadorBox.style.cssText = "margin-top:10px; padding:7px 12px; background:#003876; color:#fff; border-radius:8px; font-size:12px; font-weight:800; display:flex; justify-content:space-between; align-items:center;";
+        contadorBox.innerHTML = '<span>Tarjetas registradas en este sistema:</span><strong id="numTarjetasSpan" style="background:#f59e0b; color:#0f172a; padding:2px 9px; border-radius:99px; font-size:13px;">0</strong>';
+        grid.parentElement.insertBefore(contadorBox, grid);
+      }
+
+      // 2. Confirmación obligatoria antes de eliminar cualquier tarjeta
+      var btnBorrar = document.getElementById("btnBorrarModal");
+      if (btnBorrar) {
+        var nuevoBtnBorrar = btnBorrar.cloneNode(true);
+        btnBorrar.parentNode.replaceChild(nuevoBtnBorrar, btnBorrar);
+        nuevoBtnBorrar.addEventListener("click", function() {
+          var seguro = confirm("¿Está seguro que quiere borrar la tarjeta del capture?");
+          if (!seguro) return;
+          datos = datos.filter(function(x) { return x.id !== editandoId; });
+          guardarTodo();
+          dibujarGrid();
+          cerrarModal();
+        });
+      }
+
+      // 3. Reemplazar dibujarGrid para ordenar cronológicamente (Ene, Feb, Mar...) y actualizar el contador
+      dibujarGrid = function() {
+        calcularCreditoYMora();
+
+        // Actualizar número de tarjetas en la etiqueta superior
+        var spanNum = document.getElementById("numTarjetasSpan");
+        if (spanNum) spanNum.textContent = datos.length;
+
+        var cont = document.getElementById("gridCaptures");
+        var tasa = parseFloat(document.getElementById("tasa").value) || 1;
+        var q = (document.getElementById("buscador").value || "").toLowerCase().trim();
+
+        // Ordenar por mesIdx de menor a mayor (Enero 2025 -> Febrero 2025 -> Marzo 2025...)
+        var ordenadosCrono = datos.slice().sort(function(a, b) {
+          if (a.mesIdx !== b.mesIdx) return a.mesIdx - b.mesIdx;
+          return a.id - b.id;
+        });
+
+        var filtrados = ordenadosCrono.filter(function(r) {
+          if (!q) return true;
+          var c = CALENDARIO[r.mesIdx] || CALENDARIO[0];
+          var numMes = String(c.mes + 1);
+          return c.label.toLowerCase().indexOf(q) !== -1 || c.corto.indexOf(q) !== -1 || numMes === q || ("mes " + numMes) === q;
+        });
+
+        if (!filtrados.length) {
+          cont.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;font-size:12px;padding:18px;">No hay captures para mostrar en este filtro.</div>';
+          return;
+        }
+
+        cont.innerHTML = "";
+        filtrados.forEach(function(r) {
+          var c = CALENDARIO[r.mesIdx] || CALENDARIO[0];
+          var esUsd = (r.moneda === "USD");
+          var txtPrincipal = esUsd ? ("$ " + r.monto.toFixed(2)) : fmtBs(r.monto);
+          var txtEquiv = esUsd ? fmtBs(r.monto * tasa) : ("$ " + (r.monto / tasa).toFixed(2));
+          var div = document.createElement("div");
+          div.className = "cap-card " + (r.estado === "scan" ? "scan" : "ok");
+          div.onclick = function() { abrirModal(r.id); };
+          div.innerHTML = '<span class="cap-badge">' + (r.estado === "scan" ? "..." : "✓") + '</span><img src="' + r.img + '" /><div class="cap-monto">' + txtPrincipal + '</div><div style="font-size:10px;font-weight:700;color:#0284c7;">' + txtEquiv + '</div><div class="cap-mes">' + c.corto.toUpperCase() + '</div><div class="cap-cuotas">' + r.cuotas + (r.cuotas > 1 ? ' cuotas' : ' cuota') + '</div>';
+          cont.appendChild(div);
+        });
+      };
+
+      dibujarGrid();
+    })();
+
+
+      
   </script>
 </body>
 </html>
