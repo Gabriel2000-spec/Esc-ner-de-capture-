@@ -986,6 +986,134 @@
     })();
 
 
+
+
+
+
+          // --- BLOQUE 1: COMPRESIÓN AUTOMÁTICA DE IMÁGENES SIN PERDER NITIDEZ ---
+    (function() {
+      function comprimirCapture(dataUrl) {
+        return new Promise(function(resolve) {
+          if (!dataUrl || dataUrl.indexOf("data:image") !== 0) return resolve(dataUrl);
+          var img = new Image();
+          img.onload = function() {
+            var maxAncho = 620;
+            var escala = img.width > maxAncho ? (maxAncho / img.width) : 1;
+            var c = document.createElement("canvas");
+            c.width = Math.round(img.width * escala);
+            c.height = Math.round(img.height * escala);
+            var ctx = c.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", 0.75));
+          };
+          img.onerror = function() { resolve(dataUrl); };
+          img.src = dataUrl;
+        });
+      }
+
+      // Interceptar guardarTodo para comprimir cualquier foto nueva antes de guardar
+      var guardarOriginal = guardarTodo;
+      guardarTodo = async function() {
+        for (var i = 0; i < datos.length; i++) {
+          if (datos[i].img && datos[i].img.length > 90000) {
+            datos[i].img = await comprimirCapture(datos[i].img);
+          }
+        }
+        guardarOriginal();
+      };
+
+      // Comprimir imágenes ya existentes en memoria al cargar
+      window.addEventListener("load", function() {
+        setTimeout(function() { guardarTodo(); }, 800);
+      });
+    })();
+
+
+
+
+    // --- BLOQUE 2: RESPALDO DIRECTO A VIVEFM01@GMAIL.COM E IMPORTACIÓN ---
+    (function() {
+      var CORREO_DESTINO = "vivefm01@gmail.com";
+      var wrap = document.querySelector(".wrap");
+
+      if (wrap && !document.getElementById("panelRespaldoGmail")) {
+        var box = document.createElement("div");
+        box.id = "panelRespaldoGmail";
+        box.className = "card";
+        box.style.cssText = "border:2px solid #003876; background:#f8fafc;";
+        box.innerHTML = '<label style="color:#003876;">Respaldo en Correo (' + CORREO_DESTINO + '):</label>' +
+          '<div class="fila-2" style="margin-top:6px; margin-bottom:0;">' +
+          '<button type="button" class="btn" id="btnEnviarGmail" style="background:#15803d; font-size:12px; padding:11px;">✉ Guardar y Enviar a Correo</button>' +
+          '<button type="button" class="btn" id="btnImportarGmail" style="background:#0369a1; font-size:12px; padding:11px;">⬆ Importar Respaldo</button>' +
+          '</div><input type="file" id="inpFileGmail" accept=".json,application/json" style="display:none;" />';
+        wrap.appendChild(box);
+      }
+
+      document.getElementById("btnEnviarGmail").addEventListener("click", async function() {
+        await guardarTodo();
+        var paquete = {
+          app: "ControlCapturesFondoBolivar",
+          fecha: new Date().toISOString(),
+          modoActivo: localStorage.getItem("app_modo_activo") || "FB",
+          cfgFB: localStorage.getItem("cfg_congelador") || "{}",
+          capturesFB: localStorage.getItem("captures_congelador") || "[]",
+          cfgLibre: localStorage.getItem("cfg_libre") || "{}",
+          tasaLibre: localStorage.getItem("tasa_libre") || "50.00",
+          capturesLibre: localStorage.getItem("captures_libre") || "[]"
+        };
+
+        var hoy = new Date().toISOString().slice(0, 10);
+        var nombreArchivo = "respaldo_captures_" + hoy + ".json";
+        var blob = new Blob([JSON.stringify(paquete)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = nombreArchivo;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        ponerEstado("✓ Archivo " + nombreArchivo + " descargado. Adjúntalo en el correo que se abrirá.", 100);
+        var asunto = encodeURIComponent("Respaldo Captures Crédito - " + hoy);
+        var cuerpo = encodeURIComponent("Adjunto el archivo " + nombreArchivo + " con todas las tarjetas e imágenes de respaldo.");
+        setTimeout(function() {
+          window.location.href = "mailto:" + CORREO_DESTINO + "?subject=" + asunto + "&body=" + cuerpo;
+        }, 700);
+      });
+
+      document.getElementById("btnImportarGmail").addEventListener("click", function() {
+        document.getElementById("inpFileGmail").click();
+      });
+
+      document.getElementById("inpFileGmail").addEventListener("change", function(e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          try {
+            var p = JSON.parse(ev.target.result);
+            if (!p.capturesFB && !p.capturesLibre) throw new Error("Inválido");
+            if (p.cfgFB) localStorage.setItem("cfg_congelador", p.cfgFB);
+            if (p.capturesFB) localStorage.setItem("captures_congelador", p.capturesFB);
+            if (p.cfgLibre) localStorage.setItem("cfg_libre", p.cfgLibre);
+            if (p.tasaLibre) localStorage.setItem("tasa_libre", p.tasaLibre);
+            if (p.capturesLibre) localStorage.setItem("captures_libre", p.capturesLibre);
+            if (p.modoActivo) localStorage.setItem("app_modo_activo", p.modoActivo);
+            alert("✓ Respaldo restaurado al 100% con todas sus imágenes y cuentas.");
+            location.reload();
+          } catch (err) {
+            alert("Error: Selecciona el archivo .json descargado desde tu correo.");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+    })();
+
+
       
   </script>
 </body>
