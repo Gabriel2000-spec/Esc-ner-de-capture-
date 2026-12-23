@@ -459,6 +459,200 @@
       dibujarGrid();
     })();
 
+
+    // --- BLOQUE 1: PRECIO EN DÓLARES, MONEDA DUAL Y CALENDARIO ---
+    (function() {
+      var AMORT_MENSUAL_USD = 11.12;
+
+      var inpPrecio = document.getElementById("precioEquipo");
+      if (inpPrecio) {
+        var lblPrecio = inpPrecio.previousElementSibling;
+        if (lblPrecio) lblPrecio.textContent = "Precio Congelador ($ USD)";
+        var cfg = JSON.parse(localStorage.getItem("cfg_congelador") || "{}");
+        if (!cfg.precio || parseFloat(cfg.precio) > 5000) {
+          inpPrecio.value = "389.29";
+          cfg.precio = "389.29";
+          localStorage.setItem("cfg_congelador", JSON.stringify(cfg));
+        }
+      }
+
+      var zona = document.querySelector(".zona-subida");
+      if (zona && !document.getElementById("selMonedaPre")) {
+        var divMon = document.createElement("div");
+        divMon.style.cssText = "margin-bottom:8px; text-align:left;";
+        divMon.innerHTML = '<label>Moneda del Capture:</label><select id="selMonedaPre"><option value="BS">Bolívares (Bs.)</option><option value="USD">Dólares ($ USD)</option></select>';
+        zona.insertBefore(divMon, document.getElementById("btnSubir"));
+      }
+
+      var modalCaja = document.querySelector(".modal-caja");
+      if (modalCaja && !document.getElementById("mMoneda")) {
+        var divMMon = document.createElement("div");
+        divMMon.style.cssText = "margin-top:6px;";
+        divMMon.innerHTML = '<label>Moneda registrada:</label><select id="mMoneda"><option value="BS">Bolívares (Bs.)</option><option value="USD">Dólares ($ USD)</option></select>';
+        var divMes = document.getElementById("mMesIdx").parentElement;
+        divMes.parentElement.insertBefore(divMMon, divMes);
+      }
+
+      CALENDARIO = [];
+      var m = 0, a = 2025;
+      for (var i = 0; i < 36; i++) {
+        var tag = (i === 0) ? " (Gracia $1,08)" : " (Cuota #" + i + ")";
+        CALENDARIO.push({
+          idx: i, mes: m, anio: a,
+          label: NOMBRES_MES[m] + " " + a + tag,
+          corto: CORTOS_MES[m] + " " + a
+        });
+        m++;
+        if (m > 11) { m = 0; a++; }
+      }
+
+      var sPreM = document.getElementById("selMesPre");
+      var sModM = document.getElementById("mMesIdx");
+      if (sPreM && sModM) {
+        sPreM.innerHTML = '<option value="auto">Detectar automático</option>';
+        sModM.innerHTML = '';
+        for (var j = 0; j < CALENDARIO.length; j++) {
+          var opt = '<option value="' + j + '">' + CALENDARIO[j].label + '</option>';
+          sPreM.innerHTML += opt;
+          sModM.innerHTML += opt;
+        }
+      }
+
+
+            var origProcesar = procesarArchivos;
+      procesarArchivos = async function(files) {
+        var monPre = document.getElementById("selMonedaPre") ? document.getElementById("selMonedaPre").value : "BS";
+        var cantAntes = datos.length;
+        await origProcesar(files);
+        for (var i = cantAntes; i < datos.length; i++) {
+          datos[i].moneda = monPre;
+        }
+        guardarTodo();
+        dibujarGrid();
+      };
+
+      abrirModal = function(id) {
+        var item = datos.find(function(x) { return x.id === id; });
+        if (!item) return;
+        editandoId = id;
+        document.getElementById("mImg").src = item.img;
+        document.getElementById("mMonto").value = (item.monto || 0).toFixed(2);
+        document.getElementById("mCuotas").value = item.cuotas || 1;
+        document.getElementById("mMesIdx").value = item.mesIdx || 0;
+        if (document.getElementById("mMoneda")) document.getElementById("mMoneda").value = item.moneda || "BS";
+        document.getElementById("visorModal").classList.add("activo");
+      };
+
+      document.getElementById("btnGuardarModal").onclick = function() {
+        var item = datos.find(function(x) { return x.id === editandoId; });
+        if (item) {
+          item.monto = parseFloat(document.getElementById("mMonto").value) || 0;
+          item.cuotas = parseInt(document.getElementById("mCuotas").value, 10) || 1;
+          item.mesIdx = parseInt(document.getElementById("mMesIdx").value, 10) || 0;
+          if (document.getElementById("mMoneda")) item.moneda = document.getElementById("mMoneda").value;
+          guardarTodo(); dibujarGrid();
+        }
+        cerrarModal();
+      };
+
+      calcularCreditoYMora = function() {
+        var tasa = parseFloat(document.getElementById("tasa").value) || 1;
+        var deudaInicialUsd = parseFloat(document.getElementById("precioEquipo").value) || 389.29;
+        var totalAbonadoBs = 0;
+
+        datos.forEach(function(b) {
+          var val = b.monto || 0;
+          totalAbonadoBs += (b.moneda === "USD") ? (val * tasa) : val;
+        });
+
+        var cubiertos = new Array(36).fill(false);
+        var maxMes = 0;
+        var ordenados = datos.slice().sort(function(x, y) { return x.mesIdx - y.mesIdx; });
+
+        for (var i = 0; i < ordenados.length; i++) {
+          var item = ordenados[i];
+          var cuotas = parseInt(item.cuotas, 10) || 1;
+          if (item.mesIdx > maxMes) maxMes = item.mesIdx;
+          var rest = cuotas;
+          if (!cubiertos[item.mesIdx]) { cubiertos[item.mesIdx] = true; rest--; }
+          for (var h = 1; h < item.mesIdx && rest > 0; h++) {
+            if (!cubiertos[h]) { cubiertos[h] = true; rest--; }
+          }
+          for (var f = item.mesIdx + 1; f < 36 && rest > 0; f++) {
+            if (!cubiertos[f]) { cubiertos[f] = true; rest--; }
+            if (f > maxMes) maxMes = f;
+          }
+        }
+
+
+
+                var cuotasRegulares = 0;
+        for (var c = 1; c < 36; c++) { if (cubiertos[c]) cuotasRegulares++; }
+
+        var capitalAmortizado = Number((cuotasRegulares * AMORT_MENSUAL_USD).toFixed(2));
+        if (cuotasRegulares >= 35) capitalAmortizado = deudaInicialUsd;
+        var saldoDeudaUsd = Math.max(0, Number((deudaInicialUsd - capitalAmortizado).toFixed(2)));
+
+        document.getElementById("totBs").textContent = fmtBs(totalAbonadoBs);
+        document.getElementById("totUsd").textContent = "$ " + (totalAbonadoBs / tasa).toFixed(2) + " (Amort: $" + capitalAmortizado.toFixed(2) + ")";
+        document.getElementById("lblEquipoBs").textContent = "$ " + deudaInicialUsd.toFixed(2);
+        document.getElementById("lblEquipoUsd").textContent = fmtBs(deudaInicialUsd * tasa);
+        document.getElementById("restaBs").textContent = saldoDeudaUsd === 0 ? "✓ PAGADO" : "$ " + saldoDeudaUsd.toFixed(2);
+        document.getElementById("restaUsd").textContent = fmtBs(saldoDeudaUsd * tasa);
+        document.getElementById("cajaResta").className = "caja " + (saldoDeudaUsd === 0 ? "pagado" : "resta");
+
+        var aniosCompletos = Math.floor(cuotasRegulares / 12);
+        var anioVigente = Math.min(2027, 2025 + aniosCompletos);
+        var proxNum = Math.min(35, cuotasRegulares + 1);
+        var proxTotalUsd = Number((AMORT_MENSUAL_USD + ((36 - proxNum) * 0.03)).toFixed(2));
+
+        document.getElementById("txtAnios").textContent = "Años: " + aniosCompletos + "/3 · Próx. Cuota #" + proxNum + ": $" + proxTotalUsd.toFixed(2) + " (" + fmtBs(proxTotalUsd * tasa) + ")";
+        document.getElementById("txtAnioVigente").textContent = saldoDeudaUsd === 0 ? "✓ Saldado" : "Año: " + anioVigente;
+
+        var faltantes = [];
+        for (var k = 1; k <= maxMes; k++) { if (!cubiertos[k]) faltantes.push(CALENDARIO[k].corto.toUpperCase()); }
+        var boxMora = document.getElementById("boxMora");
+        if (boxMora) {
+          boxMora.className = "alerta-mora " + (faltantes.length === 0 ? "mora-ok" : "mora-bad");
+          boxMora.textContent = faltantes.length === 0 ? "0 meses atrasados · Al día (Tabla: $" + saldoDeudaUsd.toFixed(2) + ")" : "-" + faltantes.length + " mes(es) pendiente(s): " + faltantes.join(", ");
+        }
+      };
+
+      dibujarGrid = function() {
+        calcularCreditoYMora();
+        var cont = document.getElementById("gridCaptures");
+        var tasa = parseFloat(document.getElementById("tasa").value) || 1;
+        var q = (document.getElementById("buscador").value || "").toLowerCase().trim();
+        var filtrados = datos.slice().reverse().filter(function(r) {
+          if (!q) return true;
+          var c = CALENDARIO[r.mesIdx] || CALENDARIO[0];
+          var numMes = String(c.mes + 1);
+          return c.label.toLowerCase().indexOf(q) !== -1 || c.corto.indexOf(q) !== -1 || numMes === q || ("mes " + numMes) === q;
+        });
+        if (!filtrados.length) {
+          cont.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#64748b;font-size:12px;padding:18px;">No hay captures en este filtro.</div>';
+          return;
+        }
+        cont.innerHTML = "";
+        filtrados.forEach(function(r) {
+          var c = CALENDARIO[r.mesIdx] || CALENDARIO[0];
+          var esUsd = (r.moneda === "USD");
+          var txtPrincipal = esUsd ? ("$ " + r.monto.toFixed(2)) : fmtBs(r.monto);
+          var txtEquiv = esUsd ? fmtBs(r.monto * tasa) : ("$ " + (r.monto / tasa).toFixed(2));
+          var div = document.createElement("div");
+          div.className = "cap-card " + (r.estado === "scan" ? "scan" : "ok");
+          div.onclick = function() { abrirModal(r.id); };
+          div.innerHTML = '<span class="cap-badge">' + (r.estado === "scan" ? "..." : "✓") + '</span><img src="' + r.img + '" /><div class="cap-monto">' + txtPrincipal + '</div><div style="font-size:10px;font-weight:700;color:#0284c7;">' + txtEquiv + '</div><div class="cap-mes">' + c.corto.toUpperCase() + '</div><div class="cap-cuotas">' + r.cuotas + (r.cuotas > 1 ? ' cuotas' : ' cuota') + '</div>';
+          cont.appendChild(div);
+        });
+      };
+
+      dibujarGrid();
+    })();
+
+
+
+      
   </script>
 </body>
 </html>
