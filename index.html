@@ -651,6 +651,42 @@
     })();
 
 
+    // --- LIMPIEZA DE TARJETA ABONADO (BS. TRANSFERIDOS Y $ AMORTIZADOS REALES) ---
+    (function() {
+      var calcAnterior = calcularCreditoYMora;
+      calcularCreditoYMora = function() {
+        calcAnterior();
+        var tasa = parseFloat(document.getElementById("tasa").value) || 1;
+        var totalAbonadoBs = 0;
+        datos.forEach(function(b) {
+          var val = b.monto || 0;
+          totalAbonadoBs += (b.moneda === "USD") ? (val * tasa) : val;
+        });
+
+        var cubiertos = new Array(36).fill(false);
+        var ordenados = datos.slice().sort(function(x, y) { return x.mesIdx - y.mesIdx; });
+        for (var i = 0; i < ordenados.length; i++) {
+          var item = ordenados[i];
+          var rest = parseInt(item.cuotas, 10) || 1;
+          if (!cubiertos[item.mesIdx]) { cubiertos[item.mesIdx] = true; rest--; }
+          for (var h = 1; h < item.mesIdx && rest > 0; h++) {
+            if (!cubiertos[h]) { cubiertos[h] = true; rest--; }
+          }
+          for (var f = item.mesIdx + 1; f < 36 && rest > 0; f++) {
+            if (!cubiertos[f]) { cubiertos[f] = true; rest--; }
+          }
+        }
+
+        var cuotasRegulares = 0;
+        for (var c = 1; c < 36; c++) { if (cubiertos[c]) cuotasRegulares++; }
+        var amortizadoUsd = cuotasRegulares >= 35 ? 389.29 : Number((cuotasRegulares * 11.12).toFixed(2));
+
+        document.getElementById("totBs").textContent = fmtBs(totalAbonadoBs);
+        document.getElementById("totUsd").textContent = "$ " + amortizadoUsd.toFixed(2) + " amortizados";
+      };
+
+      dibujarGrid();
+    })();
 
       
   </script>
