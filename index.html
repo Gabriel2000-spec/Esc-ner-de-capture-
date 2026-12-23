@@ -688,6 +688,200 @@
       dibujarGrid();
     })();
 
+
+
+
+
+
+          // --- BLOQUE 1: SELECTOR DE MODOS (FONDO BOLÍVAR / LIBRE) Y BOTÓN OCULTAR ---
+    (function() {
+      var modoActual = localStorage.getItem("app_modo_activo") || "FB";
+      var cfgLibre = JSON.parse(localStorage.getItem("cfg_libre") || '{"anio":2026,"cuotas":12,"precio":0}');
+      var gridOculto = false;
+
+      // 1. Insertar selector de modo y panel editable en la tarjeta principal
+      var card = document.querySelector(".wrap .card");
+      if (card && !document.getElementById("selModoSistema")) {
+        var divModo = document.createElement("div");
+        divModo.style.cssText = "background:#eff6ff; border:2px solid #003876; border-radius:10px; padding:10px; margin-bottom:10px;";
+        divModo.innerHTML = '<label style="color:#003876;">Sistema / Modo de Trabajo:</label>' +
+          '<select id="selModoSistema"><option value="FB">1. Crédito Fondo Bolívar ($389,29 · 35 cuotas)</option>' +
+          '<option value="LIBRE">2. Modo Libre / Cualquier Negocio (Editable)</option></select>' +
+          '<div id="panelConfigLibre" style="display:none; margin-top:8px; grid-template-columns:1fr 1fr; gap:8px;">' +
+          '<div><label>Año Inicio:</label><input type="number" id="inpAnioLibre" value="' + cfgLibre.anio + '" /></div>' +
+          '<div><label>Total Cuotas (0 = Libre):</label><input type="number" id="inpCuotasLibre" value="' + cfgLibre.cuotas + '" /></div></div>';
+        card.insertBefore(divModo, card.firstChild);
+      }
+
+      // 2. Botón para ocultar/mostrar las tarjetas de captures
+      var grid = document.getElementById("gridCaptures");
+      if (grid && !document.getElementById("btnToggleGrid")) {
+        var btnHide = document.createElement("button");
+        btnHide.id = "btnToggleGrid";
+        btnHide.type = "button";
+        btnHide.className = "btn btn-sec";
+        btnHide.style.cssText = "margin-top:8px; padding:9px; font-size:12px;";
+        btnHide.textContent = "Ocultar tarjetas de captures";
+        btnHide.onclick = function() {
+          gridOculto = !gridOculto;
+          grid.style.display = gridOculto ? "none" : "grid";
+          btnHide.textContent = gridOculto ? "Mostrar tarjetas de captures (" + datos.length + ")" : "Ocultar tarjetas de captures";
+        };
+        grid.parentElement.insertBefore(btnHide, grid);
+      }
+
+
+      // 3. Reconstruir calendario según el modo elegido
+      window.reconstruirCalendarioModo = function() {
+        CALENDARIO = [];
+        var anioBase = (modoActual === "FB") ? 2025 : (parseInt(document.getElementById("inpAnioLibre").value, 10) || 2026);
+        var totalMeses = (modoActual === "FB") ? 36 : Math.max(12, parseInt(document.getElementById("inpCuotasLibre").value, 10) || 36);
+        var m = 0, a = anioBase;
+        for (var i = 0; i < totalMeses; i++) {
+          var tag = "";
+          if (modoActual === "FB") tag = (i === 0) ? " (Gracia $1,08)" : " (Cuota #" + i + ")";
+          else if (parseInt(document.getElementById("inpCuotasLibre").value, 10) > 0) tag = " (Cuota #" + (i + 1) + ")";
+          CALENDARIO.push({ idx: i, mes: m, anio: a, label: NOMBRES_MES[m] + " " + a + tag, corto: CORTOS_MES[m] + " " + a });
+          m++;
+          if (m > 11) { m = 0; a++; }
+        }
+        var sPreM = document.getElementById("selMesPre");
+        var sModM = document.getElementById("mMesIdx");
+        if (sPreM && sModM) {
+          sPreM.innerHTML = '<option value="auto">Detectar automático</option>';
+          sModM.innerHTML = '';
+          for (var j = 0; j < CALENDARIO.length; j++) {
+            var opt = '<option value="' + j + '">' + CALENDARIO[j].label + '</option>';
+            sPreM.innerHTML += opt;
+            sModM.innerHTML += opt;
+          }
+        }
+      };
+
+      // 4. Guardar y cargar cada modo por separado sin mezclar captures
+      guardarTodo = function() {
+        try {
+          if (modoActual === "FB") {
+            localStorage.setItem("cfg_congelador", JSON.stringify({ precio: document.getElementById("precioEquipo").value, tasa: document.getElementById("tasa").value }));
+            localStorage.setItem("captures_congelador", JSON.stringify(datos));
+          } else {
+            cfgLibre = {
+              anio: document.getElementById("inpAnioLibre").value,
+              cuotas: document.getElementById("inpCuotasLibre").value,
+              precio: document.getElementById("precioEquipo").value
+            };
+            localStorage.setItem("cfg_libre", JSON.stringify(cfgLibre));
+            localStorage.setItem("tasa_libre", document.getElementById("tasa").value);
+            localStorage.setItem("captures_libre", JSON.stringify(datos));
+          }
+        } catch (e) {}
+      };
+
+      window.cambiarModo = function(nuevoModo) {
+        modoActual = nuevoModo;
+        localStorage.setItem("app_modo_activo", modoActual);
+        var panelLibre = document.getElementById("panelConfigLibre");
+        var lblPrecio = document.getElementById("precioEquipo").previousElementSibling;
+        if (modoActual === "FB") {
+          panelLibre.style.display = "none";
+          if (lblPrecio) lblPrecio.textContent = "Precio Congelador ($ USD)";
+          var cfgFB = JSON.parse(localStorage.getItem("cfg_congelador") || "{}");
+          document.getElementById("precioEquipo").value = cfgFB.precio || "389.29";
+          if (cfgFB.tasa) document.getElementById("tasa").value = cfgFB.tasa;
+          datos = JSON.parse(localStorage.getItem("captures_congelador") || "[]");
+        } else {
+          panelLibre.style.display = "grid";
+          if (lblPrecio) lblPrecio.textContent = "Meta / Precio Equipo ($ USD)";
+          var cfgL = JSON.parse(localStorage.getItem("cfg_libre") || '{"anio":2026,"cuotas":12,"precio":0}');
+          document.getElementById("precioEquipo").value = cfgL.precio || "0.00";
+          var tL = localStorage.getItem("tasa_libre");
+          if (tL) document.getElementById("tasa").value = tL;
+          datos = JSON.parse(localStorage.getItem("captures_libre") || "[]");
+        }
+        reconstruirCalendarioModo();
+        dibujarGrid();
+      };
+
+
+      // 5. Cálculo adaptado al modo activo
+      calcularCreditoYMora = function() {
+        var tasa = parseFloat(document.getElementById("tasa").value) || 1;
+        var precioUsd = parseFloat(document.getElementById("precioEquipo").value) || 0;
+        var totalAbonadoBs = 0, totalAbonadoUsd = 0;
+
+        datos.forEach(function(b) {
+          var val = b.monto || 0;
+          if (b.moneda === "USD") { totalAbonadoUsd += val; totalAbonadoBs += val * tasa; }
+          else { totalAbonadoBs += val; totalAbonadoUsd += val / tasa; }
+        });
+
+        var btnHide = document.getElementById("btnToggleGrid");
+        if (btnHide && gridOculto) btnHide.textContent = "Mostrar tarjetas de captures (" + datos.length + ")";
+
+        if (modoActual === "FB") {
+          var cubiertos = new Array(36).fill(false);
+          var maxMes = 0;
+          datos.slice().sort(function(x, y) { return x.mesIdx - y.mesIdx; }).forEach(function(item) {
+            var rest = parseInt(item.cuotas, 10) || 1;
+            if (item.mesIdx > maxMes) maxMes = item.mesIdx;
+            if (!cubiertos[item.mesIdx]) { cubiertos[item.mesIdx] = true; rest--; }
+            for (var h = 1; h < item.mesIdx && rest > 0; h++) { if (!cubiertos[h]) { cubiertos[h] = true; rest--; } }
+            for (var f = item.mesIdx + 1; f < 36 && rest > 0; f++) { if (!cubiertos[f]) { cubiertos[f] = true; rest--; } if (f > maxMes) maxMes = f; }
+          });
+          var cuotasReg = 0;
+          for (var c = 1; c < 36; c++) { if (cubiertos[c]) cuotasReg++; }
+          var amortUsd = cuotasReg >= 35 ? precioUsd : Number((cuotasReg * 11.12).toFixed(2));
+          var restaUsd = Math.max(0, Number((precioUsd - amortUsd).toFixed(2)));
+
+          document.getElementById("totBs").textContent = fmtBs(totalAbonadoBs);
+          document.getElementById("totUsd").textContent = "$ " + amortUsd.toFixed(2) + " amortizados";
+          document.getElementById("lblEquipoBs").textContent = "$ " + precioUsd.toFixed(2);
+          document.getElementById("lblEquipoUsd").textContent = fmtBs(precioUsd * tasa);
+          document.getElementById("restaBs").textContent = restaUsd === 0 ? "✓ PAGADO" : "$ " + restaUsd.toFixed(2);
+          document.getElementById("restaUsd").textContent = fmtBs(restaUsd * tasa);
+          document.getElementById("cajaResta").className = "caja " + (restaUsd === 0 ? "pagado" : "resta");
+
+          var aniosComp = Math.floor(cuotasReg / 12);
+          var proxNum = Math.min(35, cuotasReg + 1);
+          var proxTot = Number((11.12 + ((36 - proxNum) * 0.03)).toFixed(2));
+          document.getElementById("txtAnios").textContent = "Años: " + aniosComp + "/3 · Próx. Cuota #" + proxNum + ": $" + proxTot.toFixed(2);
+          document.getElementById("txtAnioVigente").textContent = restaUsd === 0 ? "✓ Saldado" : "Año: " + Math.min(2027, 2025 + aniosComp);
+
+          var falt = [];
+          for (var k = 1; k <= maxMes; k++) { if (!cubiertos[k]) falt.push(CALENDARIO[k].corto.toUpperCase()); }
+          var boxM = document.getElementById("boxMora");
+          boxM.className = "alerta-mora " + (falt.length === 0 ? "mora-ok" : "mora-bad");
+          boxM.textContent = falt.length === 0 ? "0 meses atrasados · Al día (Tabla: $" + restaUsd.toFixed(2) + ")" : "-" + falt.length + " mes(es) pendiente(s): " + falt.join(", ");
+        } else {
+          // MODO LIBRE / CUALQUIER NEGOCIO
+          var metaCuotas = parseInt(document.getElementById("inpCuotasLibre").value, 10) || 0;
+          var cuotasHechas = datos.reduce(function(acc, b) { return acc + (parseInt(b.cuotas, 10) || 1); }, 0);
+          var restaLibreUsd = Math.max(0, Number((precioUsd - totalAbonadoUsd).toFixed(2)));
+
+          document.getElementById("totBs").textContent = fmtBs(totalAbonadoBs);
+          document.getElementById("totUsd").textContent = "$ " + totalAbonadoUsd.toFixed(2) + " total";
+          document.getElementById("lblEquipoBs").textContent = precioUsd > 0 ? "$ " + precioUsd.toFixed(2) : "Sin meta";
+          document.getElementById("lblEquipoUsd").textContent = precioUsd > 0 ? fmtBs(precioUsd * tasa) : "Suma libre";
+          document.getElementById("restaBs").textContent = precioUsd === 0 ? "Modo Libre" : (restaLibreUsd === 0 ? "✓ PAGADO" : "$ " + restaLibreUsd.toFixed(2));
+          document.getElementById("restaUsd").textContent = precioUsd === 0 ? datos.length + " captures" : fmtBs(restaLibreUsd * tasa);
+          document.getElementById("cajaResta").className = "caja " + (precioUsd > 0 && restaLibreUsd === 0 ? "pagado" : "resta");
+
+          document.getElementById("txtAnios").textContent = metaCuotas > 0 ? ("Progreso: " + cuotasHechas + " de " + metaCuotas + " cuotas") : ("Total registros: " + datos.length + " capture(s)");
+          document.getElementById("txtAnioVigente").textContent = "Año: " + (document.getElementById("inpAnioLibre").value || 2026);
+          var boxM2 = document.getElementById("boxMora");
+          boxM2.className = "alerta-mora mora-ok";
+          boxM2.textContent = metaCuotas > 0 ? ("Faltan " + Math.max(0, metaCuotas - cuotasHechas) + " cuota(s) por completar") : "Modo Suma Libre Activo · Sin cuotas fijas";
+        }
+      };
+
+      document.getElementById("selModoSistema").value = modoActual;
+      document.getElementById("selModoSistema").addEventListener("change", function(e) { cambiarModo(e.target.value); });
+      document.getElementById("inpAnioLibre").addEventListener("input", function() { guardarTodo(); reconstruirCalendarioModo(); dibujarGrid(); });
+      document.getElementById("inpCuotasLibre").addEventListener("input", function() { guardarTodo(); reconstruirCalendarioModo(); dibujarGrid(); });
+      cambiarModo(modoActual);
+    })();
+
+      
       
   </script>
 </body>
