@@ -385,6 +385,80 @@
       } catch (e) {}
       dibujarGrid();
     });
+
+
+          // --- PARCHE CALENDARIO DESDE ENERO 2025 ---
+    (function() {
+      CALENDARIO = [];
+      var m = 0, a = 2025; // Inicia en Enero 2025 (m = 0)
+      for (var i = 0; i < 36; i++) {
+        var extra = (i === 0) ? " (Gracia $1)" : "";
+        CALENDARIO.push({
+          idx: i,
+          mes: m,
+          anio: a,
+          label: NOMBRES_MES[m] + " " + a + extra,
+          corto: CORTOS_MES[m] + " " + a
+        });
+        m++;
+        if (m > 11) { m = 0; a++; }
+      }
+
+      // Actualizar los selectores de mes para que incluyan Enero 2025
+      var sPreM = document.getElementById("selMesPre");
+      var sModM = document.getElementById("mMesIdx");
+      if (sPreM && sModM) {
+        sPreM.innerHTML = '<option value="auto">Detectar automático</option>';
+        sModM.innerHTML = '';
+        for (var j = 0; j < CALENDARIO.length; j++) {
+          var opt = '<option value="' + j + '">Mes ' + (j + 1) + ': ' + CALENDARIO[j].label + '</option>';
+          sPreM.innerHTML += opt;
+          sModM.innerHTML += opt;
+        }
+      }
+
+      // Redefinir el cálculo para respetar Enero 2025 como Mes 1
+      var calcOriginal = calcularCreditoYMora;
+      calcularCreditoYMora = function() {
+        calcOriginal();
+        var cubiertos = new Array(36).fill(false);
+        var maxMes = -1;
+        var ordenados = datos.slice().sort(function(x, y) { return x.mesIdx - y.mesIdx; });
+
+        for (var i = 0; i < ordenados.length; i++) {
+          var item = ordenados[i];
+          var cuotas = parseInt(item.cuotas, 10) || 1;
+          if (item.mesIdx > maxMes) maxMes = item.mesIdx;
+          var rest = cuotas;
+          if (!cubiertos[item.mesIdx]) { cubiertos[item.mesIdx] = true; rest--; }
+          for (var h = 1; h < item.mesIdx && rest > 0; h++) {
+            if (!cubiertos[h]) { cubiertos[h] = true; rest--; }
+          }
+          for (var f = item.mesIdx + 1; f < 36 && rest > 0; f++) {
+            if (!cubiertos[f]) { cubiertos[f] = true; rest--; }
+            if (f > maxMes) maxMes = f;
+          }
+        }
+
+        var faltantes = [];
+        for (var k = 1; k <= maxMes; k++) {
+          if (!cubiertos[k]) faltantes.push(CALENDARIO[k].label);
+        }
+        var boxMora = document.getElementById("boxMora");
+        if (boxMora) {
+          if (faltantes.length === 0) {
+            boxMora.className = "alerta-mora mora-ok";
+            boxMora.textContent = "0 meses atrasados · Al día (Ene 2025 incluido)";
+          } else {
+            boxMora.className = "alerta-mora mora-bad";
+            boxMora.textContent = "-" + faltantes.length + " mes(es) pendiente(s): " + faltantes.join(", ");
+          }
+        }
+      };
+
+      dibujarGrid();
+    })();
+
   </script>
 </body>
 </html>
